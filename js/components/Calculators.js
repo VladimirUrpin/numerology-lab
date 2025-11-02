@@ -37,6 +37,7 @@ class CalculatorsSection extends HTMLElement {
         const tabs = [
             { id: 'life-path', icon: 'fas fa-user', label: 'Число Жизненного Пути' },
             { id: 'compatibility', icon: 'fas fa-heart', label: 'Совместимость' },
+			{ id: 'wedding', icon: 'fas fa-ring', label: 'Дата Свадьбы' }, 
             { id: 'planning', icon: 'fas fa-calendar-alt', label: 'Планирование' },
             { id: 'matrix', icon: 'fas fa-th', label: 'Матрица Судьбы' },
             { id: 'portrait', icon: 'fas fa-id-card', label: 'Нумерологический портрет' }
@@ -52,16 +53,18 @@ class CalculatorsSection extends HTMLElement {
 
     renderCurrentCalculator() {
         switch (this.currentTab) {
-            case 'life-path':
-                return this.renderLifePathCalculator();
-            case 'compatibility':
-                return this.renderCompatibilityCalculator();
-            case 'planning':
-                return this.renderPlanningCalculator();
-            case 'matrix':
-                return this.renderMatrixCalculator();
-            case 'portrait':
-                return this.renderPortraitCalculator();
+			case 'life-path':
+				return this.renderLifePathCalculator();
+			case 'compatibility':
+				return this.renderCompatibilityCalculator();
+			case 'wedding': // НОВЫЙ CASE
+				return this.renderWeddingCalculator();
+			case 'planning':
+				return this.renderPlanningCalculator();
+			case 'matrix':
+				return this.renderMatrixCalculator();
+			case 'portrait':
+				return this.renderPortraitCalculator();
             default:
                 return '<div>Калькулятор в разработке</div>';
         }
@@ -179,6 +182,69 @@ class CalculatorsSection extends HTMLElement {
             </form>
         `;
     }
+
+// ДОБАВЛЯЕМ НОВЫЙ МЕТОД:
+renderWeddingCalculator() {
+    const currentYear = new Date().getFullYear();
+    const nextYear = currentYear + 1;
+    
+    return `
+        <form class="calculator-form" id="wedding-form">
+            <h3><i class="fas fa-ring"></i> Расчет благоприятной даты свадьбы</h3>
+            <p>Подберите идеальную дату для бракосочетания на основе нумерологической совместимости</p>
+            
+            <div class="form-group">
+                <label for="wedding-person1-name">Имя жениха</label>
+                <input type="text" id="wedding-person1-name" placeholder="Введите полное имя" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="wedding-person1-birthdate">Дата рождения жениха</label>
+                <input type="date" id="wedding-person1-birthdate" required max="${this.getMaxDate()}">
+            </div>
+            
+            <div class="form-group">
+                <label for="wedding-person2-name">Имя невесты</label>
+                <input type="text" id="wedding-person2-name" placeholder="Введите полное имя" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="wedding-person2-birthdate">Дата рождения невесты</label>
+                <input type="date" id="wedding-person2-birthdate" required max="${this.getMaxDate()}">
+            </div>
+            
+            <div class="form-group">
+                <label for="wedding-year">Предпочтительный год для свадьбы</label>
+                <select id="wedding-year">
+                    <option value="${currentYear}">${currentYear} год</option>
+                    <option value="${nextYear}" selected>${nextYear} год</option>
+                    <option value="${nextYear + 1}">${nextYear + 1} год</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn">
+                <i class="fas fa-heart"></i> Найти идеальную дату
+            </button>
+            
+            <div class="calculator-result" id="wedding-result">
+                <h3>Результаты подбора даты свадьбы</h3>
+                
+                <div class="compatibility-overview" id="wedding-compatibility">
+                    <!-- Общая совместимость будет здесь -->
+                </div>
+                
+                <div class="wedding-dates-list" id="wedding-dates">
+                    <!-- Список дат будет здесь -->
+                </div>
+                
+                <div class="advice">
+                    <h4><i class="fas fa-lightbulb"></i> Рекомендации для вашего союза</h4>
+                    <p id="wedding-advice"></p>
+                </div>
+            </div>
+        </form>
+    `;
+}
 
     renderPlanningCalculator() {
         return `
@@ -387,6 +453,8 @@ class CalculatorsSection extends HTMLElement {
                 break;
             case 'compatibility':
                 this.setupCompatibilityForm();
+			case 'wedding': 
+				this.setupWeddingForm(); 
                 break;
             case 'planning':
                 this.setupPlanningForm();
@@ -512,6 +580,14 @@ class CalculatorsSection extends HTMLElement {
         result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+	setupWeddingForm() {
+		const form = this.querySelector('#wedding-form');
+		form.addEventListener('submit', (e) => {
+			e.preventDefault();
+			this.calculateWeddingDate();
+    });
+}
+
     setupPlanningForm() {
         const form = this.querySelector('#planning-form');
         form.addEventListener('submit', (e) => {
@@ -519,6 +595,105 @@ class CalculatorsSection extends HTMLElement {
             this.calculatePlanning();
         });
     }
+
+calculateWeddingDate() {
+    const form = this.querySelector('#wedding-form');
+    const result = this.querySelector('#wedding-result');
+    
+    const person1Name = form.querySelector('#wedding-person1-name').value;
+    const person1Birthdate = new Date(form.querySelector('#wedding-person1-birthdate').value);
+    const person2Name = form.querySelector('#wedding-person2-name').value;
+    const person2Birthdate = new Date(form.querySelector('#wedding-person2-birthdate').value);
+    const preferredYear = parseInt(form.querySelector('#wedding-year').value);
+    
+    // Валидация
+    if (!NumerologyCalculator.validateName(person1Name) || 
+        !NumerologyCalculator.validateName(person2Name)) {
+        alert('Пожалуйста, введите корректные имена (минимум 2 символа)');
+        return;
+    }
+    
+    if (!NumerologyCalculator.validateDate(person1Birthdate) || 
+        !NumerologyCalculator.validateDate(person2Birthdate)) {
+        alert('Пожалуйста, введите корректные даты рождения');
+        return;
+    }
+    
+    // Расчет
+    const weddingData = NumerologyCalculator.calculateWeddingDate(
+        person1Birthdate, 
+        person2Birthdate, 
+        preferredYear
+    );
+    
+    this.displayWeddingResults(weddingData, person1Name, person2Name);
+    result.style.display = 'block';
+    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+displayWeddingResults(weddingData, person1Name, person2Name) {
+    const compatibilityElement = this.querySelector('#wedding-compatibility');
+    const datesElement = this.querySelector('#wedding-dates');
+    const adviceElement = this.querySelector('#wedding-advice');
+    
+    // Отображаем общую совместимость
+    compatibilityElement.innerHTML = `
+        <div class="compatibility-result">
+            <h4>Общая нумерологическая совместимость</h4>
+            <div class="compatibility-score">${weddingData.compatibility}</div>
+            <div class="compatibility-details">
+                <p><strong>${person1Name}:</strong> Число Жизненного Пути ${weddingData.lifePath1}</p>
+                <p><strong>${person2Name}:</strong> Число Жизненного Пути ${weddingData.lifePath2}</p>
+            </div>
+        </div>
+    `;
+    
+    // Отображаем список дат
+    if (weddingData.favorableDates.length > 0) {
+        let datesHTML = '<h4>Рекомендуемые даты для свадьбы</h4>';
+        
+        weddingData.favorableDates.forEach((dateInfo, index) => {
+            const dateStr = dateInfo.date.toLocaleDateString('ru-RU', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                weekday: 'long'
+            });
+            
+            const dateNumber = NumerologyCalculator.calculateDateNumber(dateInfo.date);
+            
+            datesHTML += `
+                <div class="day-item ${index < 3 ? 'featured' : ''}">
+                    <div>
+                        <div class="day-date">${dateStr}</div>
+                        <div class="day-weekday">Число даты: ${dateNumber}</div>
+                    </div>
+                    <div class="day-description">
+                        <strong>${dateInfo.description}</strong><br>
+                        ${dateInfo.numerology}
+                    </div>
+                    <div class="day-rating rating-${this.getRatingClass(dateInfo.score)}">
+                        ${dateInfo.score}%
+                    </div>
+                </div>
+            `;
+        });
+        
+        datesElement.innerHTML = datesHTML;
+    } else {
+        datesElement.innerHTML = '<p>К сожалению, не найдено благоприятных дат в выбранном году.</p>';
+    }
+    
+    // Отображаем рекомендации
+    adviceElement.textContent = weddingData.advice;
+}
+
+// И сразу после него добавляем вспомогательный метод:
+getRatingClass(score) {
+    if (score >= 80) return 'good';
+    if (score >= 60) return 'neutral';
+    return 'bad';
+}
 
     calculatePlanning() {
         // Базовая реализация планирования

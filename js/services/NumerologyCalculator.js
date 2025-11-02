@@ -124,4 +124,212 @@ export class NumerologyCalculator {
             advice: "Советы по развитию для этого числа пока не доступны."
         };
     }
+// Добавляем в конец файла, перед последней закрывающей фигурной скобкой
+
+    // Методы для расчета свадьбы
+    static calculateWeddingDate(birthDate1, birthDate2, preferredYear = null) {
+        const lifePath1 = this.calculateLifePathNumber(birthDate1);
+        const lifePath2 = this.calculateLifePathNumber(birthDate2);
+        
+        const currentYear = preferredYear || new Date().getFullYear();
+        const favorableDates = [];
+        
+        // Анализируем совместимость чисел
+        const compatibility = Math.abs(lifePath1 - lifePath2);
+        
+        // Определяем благоприятные месяцы на основе чисел жизненного пути
+        const favorableMonths = this.getFavorableWeddingMonths(lifePath1, lifePath2);
+        
+        // Генерируем даты на следующий год
+        for (let month of favorableMonths) {
+            for (let day of this.getFavorableWeddingDays(lifePath1, lifePath2)) {
+                const date = new Date(currentYear, month - 1, day);
+                if (date > new Date()) { // Только будущие даты
+                    const dateNumber = this.calculateDateNumber(date);
+                    const score = this.calculateWeddingCompatibilityScore(lifePath1, lifePath2, dateNumber);
+                    
+                    favorableDates.push({
+                        date: date,
+                        score: score,
+                        description: this.getWeddingDateDescription(score, lifePath1, lifePath2),
+                        numerology: this.getWeddingNumerologyMeaning(dateNumber)
+                    });
+                }
+            }
+        }
+        
+        // Сортируем по рейтингу
+        favorableDates.sort((a, b) => b.score - a.score);
+        
+        return {
+            lifePath1: lifePath1,
+            lifePath2: lifePath2,
+            compatibility: this.getCompatibilityLevel(compatibility),
+            favorableDates: favorableDates.slice(0, 10), // Топ 10 дат
+            advice: this.getWeddingAdvice(lifePath1, lifePath2)
+        };
+    }
+    
+    static getFavorableWeddingMonths(lifePath1, lifePath2) {
+        const monthRules = {
+            1: [1, 5, 9],   // Январь, Май, Сентябрь
+            2: [2, 6, 10],  // Февраль, Июнь, Октябрь
+            3: [3, 7, 11],  // Март, Июль, Ноябрь
+            4: [4, 8, 12],  // Апрель, Август, Декабрь
+            5: [5, 9, 1],   // Май, Сентябрь, Январь
+            6: [6, 10, 2],  // Июнь, Октябрь, Февраль
+            7: [7, 11, 3],  // Июль, Ноябрь, Март
+            8: [8, 12, 4],  // Август, Декабрь, Апрель
+            9: [9, 1, 5],   // Сентябрь, Январь, Май
+            11: [2, 6, 11], // Февраль, Июнь, Ноябрь
+            22: [4, 8, 12], // Апрель, Август, Декабрь
+            33: [3, 9, 12]  // Март, Сентябрь, Декабрь
+        };
+        
+        const months1 = monthRules[lifePath1] || monthRules[1];
+        const months2 = monthRules[lifePath2] || monthRules[1];
+        
+        // Находим пересечение благоприятных месяцев
+        return [...new Set([...months1, ...months2])].slice(0, 4);
+    }
+    
+    static getFavorableWeddingDays(lifePath1, lifePath2) {
+        const baseDays = [1, 2, 3, 6, 7, 9, 11, 15, 16, 18, 19, 21, 24, 25, 27, 28];
+        const combinedLifePath = this.reduceNumber(lifePath1 + lifePath2);
+        
+        // Добавляем дни, связанные с комбинированным числом
+        const additionalDays = [
+            combinedLifePath,
+            this.reduceNumber(combinedLifePath + 7),
+            this.reduceNumber(combinedLifePath + 14),
+            this.reduceNumber(combinedLifePath + 21)
+        ].filter(day => day > 0 && day <= 31);
+        
+        return [...new Set([...baseDays, ...additionalDays])].sort((a, b) => a - b);
+    }
+    
+    static calculateDateNumber(date) {
+        const day = date.getDate();
+        const month = date.getMonth() + 1;
+        const year = date.getFullYear();
+        
+        return this.reduceNumber(day + month + year);
+    }
+    
+    static calculateWeddingCompatibilityScore(lifePath1, lifePath2, dateNumber) {
+        let score = 50; // Базовый балл
+        
+        // Совместимость чисел жизненного пути
+        const pathDiff = Math.abs(lifePath1 - lifePath2);
+        if (pathDiff <= 2) score += 20;
+        else if (pathDiff <= 4) score += 10;
+        
+        // Совместимость с датой
+        const dateCompat1 = 10 - Math.abs(lifePath1 - dateNumber);
+        const dateCompat2 = 10 - Math.abs(lifePath2 - dateNumber);
+        
+        score += Math.max(0, dateCompat1) + Math.max(0, dateCompat2);
+        
+        // Бонус за мастер-числа
+        if ([11, 22, 33].includes(dateNumber)) score += 15;
+        
+        return Math.min(100, Math.max(0, score));
+    }
+    
+    static getCompatibilityLevel(difference) {
+        if (difference <= 1) return "идеальная";
+        if (difference <= 3) return "очень хорошая";
+        if (difference <= 5) return "хорошая";
+        if (difference <= 7) return "умеренная";
+        return "требует работы";
+    }
+    
+    static getWeddingDateDescription(score, lifePath1, lifePath2) {
+        if (score >= 90) {
+            return "Идеальная дата для создания крепкого и гармоничного союза";
+        } else if (score >= 80) {
+            return "Отличный выбор для счастливого брака";
+        } else if (score >= 70) {
+            return "Хорошая дата с большим потенциалом для развития отношений";
+        } else if (score >= 60) {
+            return "Подходящая дата, но потребует взаимных усилий";
+        } else {
+            return "Рассмотрите другие варианты дат";
+        }
+    }
+    
+    static getWeddingNumerologyMeaning(dateNumber) {
+        const meanings = {
+            1: "Новый начинания, лидерство в отношениях, независимость",
+            2: "Партнерство, гармония, дипломатия, сотрудничество",
+            3: "Радость, творчество, общение, самовыражение",
+            4: "Стабильность, безопасность, практичность, надежность",
+            5: "Свобода, приключения, изменения, адаптивность",
+            6: "Семья, ответственность, забота, гармония",
+            7: "Духовность, мудрость, анализ, интуиция",
+            8: "Материальный успех, изобилие, организация",
+            9: "Завершение циклов, гуманизм, сострадание",
+            11: "Духовное пробуждение, вдохновение, высшие идеалы",
+            22: "Практическая реализация грандиозных планов",
+            33: "Служение человечеству, безусловная любовь"
+        };
+        
+        return meanings[dateNumber] || "Уникальная энергия для вашего союза";
+    }
+    
+    static getWeddingAdvice(lifePath1, lifePath2) {
+        const adviceMap = {
+            "1-1": "Двум лидерам важно научиться делиться властью и уважать независимость друг друга.",
+            "1-2": "Лидер и дипломат - прекрасное сочетание. Учитесь ценить мягкость партнера.",
+            "1-3": "Энергия и творчество - залог интересной семейной жизни.",
+            "1-4": "Практичность четверки поможет реализовать амбиции единицы.",
+            "1-5": "Свобода и лидерство - найдите баланс между независимостью и обязательствами.",
+            "1-6": "Создайте семью, где будут и достижения, и уют.",
+            "1-7": "Объедините практичность с духовностью для гармоничного союза.",
+            "1-8": "Сильный деловой союз. Не забывайте о романтике.",
+            "1-9": "Лидер и гуманист - вместе можете изменить мир к лучшему.",
+            "2-2": "Очень гармоничный союз. Развивайте уверенность в себе.",
+            "2-3": "Дипломатия и творчество создают прекрасную атмосферу в доме.",
+            "2-4": "Стабильность и гармония - идеальная основа для семьи.",
+            "2-5": "Учитесь совмещать потребность в стабильности и свободе.",
+            "2-6": "Идеальные родители и создатели домашнего уюта.",
+            "2-7": "Чувствительность и мудрость - глубокий духовный союз.",
+            "2-8": "Практичность и дипломатия - хорошая деловая пара.",
+            "2-9": "Сострадание и гармония - служение общему благу.",
+            "3-3": "Очень веселый и творческий союз. Избегайте расточительности.",
+            "3-4": "Творчество и практичность - дополняют друг друга.",
+            "3-5": "Приключения и веселье - никогда не будет скучно.",
+            "3-6": "Творческий подход к созданию семейного очага.",
+            "3-7": "Объедините творчество с глубиной мысли.",
+            "3-8": "Творческие идеи и практическая реализация.",
+            "3-9": "Искусство и гуманизм - прекрасное сочетание.",
+            "4-4": "Очень стабильный и надежный союз. Добавьте спонтанности.",
+            "4-5": "Стабильность и свобода - ищите золотую середину.",
+            "4-6": "Идеальные создатели семейного гнездышка.",
+            "4-7": "Практичность и мудрость - прочный фундамент.",
+            "4-8": "Отличный деловой и семейный союз.",
+            "4-9": "Практичность в служении высшим идеалам.",
+            "5-5": "Очень свободолюбивый союз. Учитесь ответственности.",
+            "5-6": "Свобода и семья - найдите баланс.",
+            "5-7": "Приключения и мудрость - интересные перспективы.",
+            "5-8": "Деньги и свобода - управляйте ресурсами мудро.",
+            "5-9": "Свобода в служении человечеству.",
+            "6-6": "Идеальная семейная пара. Избегайте гиперопеки.",
+            "6-7": "Семейность и духовность - глубокая связь.",
+            "6-8": "Семейный уют и материальное благополучие.",
+            "6-9": "Семья и служение - прекрасное сочетание.",
+            "7-7": "Очень глубокий духовный союз. Не забывайте о быте.",
+            "7-8": "Мудрость и практичность - сильное партнерство.",
+            "7-9": "Духовность и гуманизм - высшие идеалы.",
+            "8-8": "Очень мощный деловой союз. Добавьте романтики.",
+            "8-9": "Материальные ресурсы и служение человечеству.",
+            "9-9": "Высокие идеалы и служение - благородный союз."
+        };
+        
+        const key = `${lifePath1}-${lifePath2}`;
+        const reverseKey = `${lifePath2}-${lifePath1}`;
+        
+        return adviceMap[key] || adviceMap[reverseKey] || 
+               "Ваш союз уникален. Учитесь понимать и ценить различия друг друга.";
+    }
 }

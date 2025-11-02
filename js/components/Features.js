@@ -34,6 +34,12 @@ class FeaturesSection extends HTMLElement {
                 description: 'Проанализируйте совместимость с партнером, друзьями или коллегами по числам',
                 tab: 'compatibility'
             },
+			{
+            icon: '💍', 
+            title: 'Дата Свадьбы',
+            description: 'Подберите идеальную дату для бракосочетания на основе нумерологии',
+            tab: 'wedding'
+			},
             {
                 icon: '📅',
                 title: 'Планирование',
